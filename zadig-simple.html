@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Zadig">
+    <title>Zadig</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            min-height: 100vh;
+            padding: 0;
+            color: #1e293b;
+        }
+
+        .screen {
+            display: none;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .screen.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* SETUP */
+        #setupScreen {
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+        }
+
+        .setup-box {
+            background: white;
+            padding: 40px 30px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(99, 102, 241, 0.15);
+        }
+
+        .setup-box h1 {
+            font-size: 44px;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+        }
+
+        .setup-box p {
+            color: #64748b;
+            margin-bottom: 30px;
+            font-size: 16px;
+        }
+
+        .setup-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .setup-btn {
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: white;
+        }
+
+        .setup-btn.caroline {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+        }
+
+        .setup-btn.adrien {
+            background: linear-gradient(135deg, #b45309, #78350f);
+        }
+
+        .setup-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* APP */
+        #appScreen {
+            padding-bottom: 100px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            color: white;
+            padding: 25px 20px;
+            border-radius: 0 0 25px 25px;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 36px;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header p {
+            font-size: 13px;
+            opacity: 0.9;
+            margin-bottom: 15px;
+        }
+
+        .header-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            font-size: 13px;
+        }
+
+        .logout-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .medicines {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .medicine {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e2e8f0;
+        }
+
+        .med-header {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .med-icon {
+            font-size: 28px;
+            line-height: 1;
+        }
+
+        .med-info h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .med-time {
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .status {
+            background: #fef3c7;
+            color: #92400e;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 14px;
+        }
+
+        .status.fait-caroline {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .status.fait-adrien {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+        }
+
+        .btn {
+            padding: 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn.fait {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            border-color: #059669;
+        }
+
+        .btn.caroline {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            color: white;
+            border-color: #1d4ed8;
+        }
+
+        .btn.adrien {
+            background: linear-gradient(135deg, #b45309, #78350f);
+            color: white;
+            border-color: #78350f;
+        }
+
+        .btn-text {
+            display: block;
+            font-size: 12px;
+        }
+
+        .btn-emoji {
+            display: block;
+            font-size: 16px;
+            margin-bottom: 2px;
+        }
+
+        /* LOADING */
+        #loadingScreen {
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+        }
+
+        .loading-text {
+            color: white;
+            text-align: center;
+        }
+
+        .loading-text h2 {
+            font-size: 20px;
+            margin-bottom: 10px;
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.2);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 12px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <!-- SETUP -->
+    <div id="setupScreen" class="screen active">
+        <div class="setup-box">
+            <h1>Zadig</h1>
+            <p>Qui es-tu?</p>
+            <div class="setup-buttons">
+                <button class="setup-btn caroline" onclick="setUser('Caroline')">👩 Caroline</button>
+                <button class="setup-btn adrien" onclick="setUser('Adrien')">🧔‍♂️ Adrien</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- APP -->
+    <div id="appScreen" class="screen">
+        <div class="header">
+            <h1>💊 Zadig</h1>
+            <p>Suivi quotidien</p>
+            <div class="header-bottom">
+                <span id="userName">--</span>
+                <button class="logout-btn" onclick="logout()">Changer</button>
+            </div>
+        </div>
+        <div class="medicines" id="medicinesContainer"></div>
+    </div>
+
+    <!-- LOADING -->
+    <div id="loadingScreen" class="screen">
+        <div class="loading-text">
+            <div class="loading-spinner"></div>
+            <h2>Connexion...</h2>
+        </div>
+    </div>
+
+    <script>
+        const FIREBASE_URL = "https://zadig-169b3-default-rtdb.europe-west1.firebasedatabase.app";
+
+        const MEDICINES = [
+            { id: 1, name: 'Thyroïde matin', icon: '🌅', start: '10:00', end: '12:00' },
+            { id: 2, name: 'Probiotiques', icon: '💊', start: '14:00', end: '16:00' },
+            { id: 3, name: 'Reins', icon: '🫘', start: '18:00', end: '20:00' },
+            { id: 4, name: 'Thyroïde soir', icon: '🌙', start: '22:00', end: '23:59' }
+        ];
+
+        let currentUser = localStorage.getItem('currentUser');
+        let db = null;
+        let statuses = JSON.parse(localStorage.getItem('statuses')) || {};
+
+        function initFirebase() {
+            try {
+                firebase.initializeApp({ databaseURL: FIREBASE_URL });
+                db = firebase.database();
+            } catch (e) {
+                console.log('Firebase déjà initialisé');
+                db = firebase.database();
+            }
+        }
+
+        function setUser(name) {
+            currentUser = name;
+            localStorage.setItem('currentUser', name);
+            showLoading();
+            setTimeout(() => showApp(), 500);
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('currentUser');
+            showSetup();
+        }
+
+        function showSetup() {
+            document.getElementById('setupScreen').classList.add('active');
+            document.getElementById('appScreen').classList.remove('active');
+            document.getElementById('loadingScreen').classList.remove('active');
+        }
+
+        function showApp() {
+            document.getElementById('setupScreen').classList.remove('active');
+            document.getElementById('appScreen').classList.add('active');
+            document.getElementById('loadingScreen').classList.remove('active');
+            document.getElementById('userName').textContent = '👤 ' + currentUser;
+            
+            checkDay();
+            listenDB();
+            render();
+            scheduleNotifs();
+        }
+
+        function showLoading() {
+            document.getElementById('setupScreen').classList.remove('active');
+            document.getElementById('appScreen').classList.remove('active');
+            document.getElementById('loadingScreen').classList.add('active');
+        }
+
+        function checkDay() {
+            const today = new Date().toDateString();
+            const lastDay = localStorage.getItem('lastDay');
+            if (lastDay !== today) {
+                statuses = {};
+                localStorage.setItem('lastDay', today);
+                MEDICINES.forEach(m => statuses[m.id] = 'à faire');
+                saveDB();
+            }
+        }
+
+        function listenDB() {
+            if (!db) return;
+            db.ref('statuses').on('value', snap => {
+                if (snap.exists()) {
+                    statuses = snap.val();
+                    localStorage.setItem('statuses', JSON.stringify(statuses));
+                    render();
+                    scheduleNotifs();
+                }
+            });
+        }
+
+        function updateStatus(id, status) {
+            statuses[id] = status;
+            saveDB();
+            const med = MEDICINES.find(m => m.id === id);
+            
+            if (status === 'à faire par Caroline') {
+                notify('Assigné à Caroline', med.name);
+            } else if (status === 'à faire par Adrien') {
+                notify('Assigné à Adrien', med.name);
+            } else if (status.startsWith('Fait')) {
+                notify('✅ Fait!', med.name);
+            }
+            
+            render();
+            scheduleNotifs();
+        }
+
+        function saveDB() {
+            if (db) {
+                db.ref('statuses').set(statuses).catch(e => console.log(e));
+            }
+        }
+
+        function render() {
+            const html = MEDICINES.map(med => {
+                const s = statuses[med.id] || 'à faire';
+                let sClass = '', sText = '';
+                
+                if (s === 'à faire') {
+                    sText = '⏳ À faire';
+                } else if (s === 'à faire par Caroline') {
+                    sText = '👩 À faire par Caroline';
+                } else if (s === 'à faire par Adrien') {
+                    sText = '🧔‍♂️ À faire par Adrien';
+                } else if (s === 'Fait par Caroline') {
+                    sText = '✓ Fait par Caroline';
+                    sClass = 'fait-caroline';
+                } else if (s === 'Fait par Adrien') {
+                    sText = '✓ Fait par Adrien';
+                    sClass = 'fait-adrien';
+                }
+
+                return `
+                    <div class="medicine">
+                        <div class="med-header">
+                            <div class="med-icon">${med.icon}</div>
+                            <div class="med-info">
+                                <h3>${med.name}</h3>
+                                <div class="med-time">${med.start} - ${med.end}</div>
+                            </div>
+                        </div>
+                        <div class="status ${sClass}">${sText}</div>
+                        <div class="buttons">
+                            <button class="btn fait" onclick="updateStatus(${med.id}, 'Fait par ${currentUser}')">
+                                <span class="btn-emoji">✓</span>
+                                <span class="btn-text">J'ai fait</span>
+                            </button>
+                            <button class="btn caroline" onclick="updateStatus(${med.id}, 'à faire par Caroline')">
+                                <span class="btn-emoji">👩</span>
+                                <span class="btn-text">Caroline</span>
+                            </button>
+                            <button class="btn adrien" onclick="updateStatus(${med.id}, 'à faire par Adrien')">
+                                <span class="btn-emoji">🧔‍♂️</span>
+                                <span class="btn-text">Adrien</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            document.getElementById('medicinesContainer').innerHTML = html;
+        }
+
+        function notify(title, body) {
+            if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification(title, { body, tag: 'zadig', requireInteraction: true });
+            }
+        }
+
+        const notifTimers = {};
+
+        function scheduleNotifs() {
+            Object.values(notifTimers).forEach(timers => timers.forEach(t => clearTimeout(t)));
+            
+            MEDICINES.forEach(med => {
+                const s = statuses[med.id];
+                if (s && s.startsWith('Fait')) return;
+
+                const interval = [1, 4].includes(med.id) ? 30 : 60;
+                const [h, m] = med.start.split(':').map(Number);
+                const start = new Date();
+                start.setHours(h, m, 0, 0);
+
+                const [eh, em] = med.end.split(':').map(Number);
+                const end = new Date();
+                end.setHours(eh, em, 0, 0);
+
+                notifTimers[med.id] = [];
+                let t = new Date(start);
+                const now = new Date();
+
+                while (t <= end) {
+                    const delay = t - now;
+                    if (delay > 0) {
+                        const timer = setTimeout(() => {
+                            if (!statuses[med.id] || !statuses[med.id].startsWith('Fait')) {
+                                notify('💊 Zadig', `${med.name} - ${statuses[med.id] || 'À faire'}`);
+                            }
+                        }, delay);
+                        notifTimers[med.id].push(timer);
+                    }
+                    t.setMinutes(t.getMinutes() + interval);
+                }
+            });
+        }
+
+        function requestNotif() {
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission();
+            }
+        }
+
+        initFirebase();
+        requestNotif();
+        
+        if (currentUser) {
+            showApp();
+        } else {
+            showSetup();
+        }
+
+        setInterval(scheduleNotifs, 60000);
+    </script>
+</body>
+</html>
